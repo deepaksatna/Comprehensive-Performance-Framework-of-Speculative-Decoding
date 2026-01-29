@@ -1,0 +1,73 @@
+---
+# Benchmark Pod for running speculative decoding tests
+# Includes Nsight Systems for GPU profiling
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: benchmark-client
+  namespace: spec-decode
+  labels:
+    app: benchmark-client
+spec:
+  containers:
+  - name: benchmark
+    image: nvcr.io/nvidia/pytorch:24.01-py3
+    command: ["sleep", "infinity"]
+    env:
+    - name: VLLM_URL
+      value: "http://vllm-speculative-svc:8000"
+    - name: VLLM_BASELINE_URL
+      value: "http://vllm-baseline-svc:8001"
+    - name: HF_HOME
+      value: "/mnt/coecommonfss/speculative-decoding/models"
+    resources:
+      limits:
+        nvidia.com/gpu: 1  # For nsys profiling if needed
+        memory: "32Gi"
+        cpu: "8"
+      requests:
+        memory: "16Gi"
+        cpu: "4"
+    volumeMounts:
+    - name: fss-volume
+      mountPath: /mnt/coecommonfss
+    - name: benchmark-scripts
+      mountPath: /benchmark
+  volumes:
+  - name: fss-volume
+    nfs:
+      server: <FSS_IP>  # Replace with your FSS IP
+      path: /coecommonfss
+      readOnly: false
+  - name: benchmark-scripts
+    configMap:
+      name: benchmark-scripts
+      defaultMode: 0755
+  nodeSelector:
+    nvidia.com/gpu: "true"
+  tolerations:
+  - key: "nvidia.com/gpu"
+    operator: "Exists"
+    effect: "NoSchedule"
+  restartPolicy: Never
+  imagePullSecrets:
+  - name: ocirsecret
+
+---
+# ConfigMap for benchmark scripts
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: benchmark-scripts
+  namespace: spec-decode
+data:
+  setup.sh: |
+    #!/bin/bash
+    pip install aiohttp pyyaml matplotlib numpy pandas --quiet
+    echo "Dependencies installed"
+
+  run_benchmark.sh: |
+    #!/bin/bash
+    cd /mnt/coecommonfss/speculative-decoding/scripts
+    ./run_all_tracks.sh

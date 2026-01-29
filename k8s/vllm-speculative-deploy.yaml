@@ -1,0 +1,133 @@
+---
+# vLLM Deployment with Speculative Decoding
+# Beyond the Model - Issue #4
+# Target: OKE with 4x A10 GPUs
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-speculative
+  namespace: spec-decode
+  labels:
+    app: vllm-speculative
+    component: inference-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vllm-speculative
+  template:
+    metadata:
+      labels:
+        app: vllm-speculative
+    spec:
+      containers:
+      - name: vllm
+        image: vllm/vllm-openai:v0.6.0
+        ports:
+        - containerPort: 8000
+          name: http
+        env:
+        - name: HF_HOME
+          value: "/mnt/coecommonfss/speculative-decoding/models"
+        - name: TRANSFORMERS_CACHE
+          value: "/mnt/coecommonfss/speculative-decoding/models"
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0"
+        args:
+        - "--model"
+        - "mistralai/Mistral-7B-Instruct-v0.3"
+        - "--speculative-model"
+        - "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+        - "--num-speculative-tokens"
+        - "5"
+        - "--use-v2-block-manager"
+        - "--gpu-memory-utilization"
+        - "0.85"
+        - "--max-model-len"
+        - "8192"
+        - "--port"
+        - "8000"
+        - "--host"
+        - "0.0.0.0"
+        resources:
+          limits:
+            nvidia.com/gpu: 1
+            memory: "48Gi"
+            cpu: "8"
+          requests:
+            nvidia.com/gpu: 1
+            memory: "32Gi"
+            cpu: "4"
+        volumeMounts:
+        - name: fss-volume
+          mountPath: /mnt/coecommonfss
+        - name: shm
+          mountPath: /dev/shm
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 300
+          periodSeconds: 30
+          timeoutSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 120
+          periodSeconds: 10
+          timeoutSeconds: 5
+      volumes:
+      - name: fss-volume
+        nfs:
+          server: <FSS_IP>  # Replace with your FSS IP
+          path: /coecommonfss
+          readOnly: false
+      - name: shm
+        emptyDir:
+          medium: Memory
+          sizeLimit: "16Gi"
+      nodeSelector:
+        nvidia.com/gpu: "true"
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+      imagePullSecrets:
+      - name: ocirsecret
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-speculative-svc
+  namespace: spec-decode
+spec:
+  type: ClusterIP
+  selector:
+    app: vllm-speculative
+  ports:
+  - port: 8000
+    targetPort: 8000
+    protocol: TCP
+    name: http
+
+---
+# LoadBalancer for external access (optional)
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-speculative-lb
+  namespace: spec-decode
+  annotations:
+    oci.oraclecloud.com/load-balancer-type: "lb"
+spec:
+  type: LoadBalancer
+  selector:
+    app: vllm-speculative
+  ports:
+  - port: 8000
+    targetPort: 8000
+    protocol: TCP
+    name: http

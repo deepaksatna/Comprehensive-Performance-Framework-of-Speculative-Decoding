@@ -1,0 +1,83 @@
+# Speculative Decoding Specific Configuration
+# Fine-tuned settings for benchmark tracks
+
+# Track 1: Draft Model Selection
+track1_draft_selection:
+  draft_models:
+    - name: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+      size: "1.1B"
+      expected_speed_ratio: 7
+    - name: "microsoft/phi-2"
+      size: "2.7B"
+      expected_speed_ratio: 3
+    - name: "google/gemma-2b"
+      size: "2B"
+      expected_speed_ratio: 4
+  speculation_length: 5
+  num_requests: 50
+  prompts:
+    - "Explain the concept of machine learning in simple terms."
+    - "Write a Python function to calculate fibonacci numbers."
+    - "What are the main differences between TCP and UDP?"
+    - "Describe the process of photosynthesis."
+    - "How does a neural network learn?"
+
+# Track 2: Speculation Length Optimization
+track2_speculation_length:
+  k_values: [1, 2, 3, 4, 5, 6, 7, 8, 10]
+  draft_model: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  num_requests: 100
+  prompts_per_k: 50
+
+# Track 3: Acceptance Rate Analysis
+track3_acceptance_analysis:
+  speculation_length: 7
+  draft_model: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  num_requests: 200
+  analyze_per_position: true
+  temperature_values: [0.0, 0.3, 0.7, 1.0]
+  prompt_types:
+    - name: "factual"
+      prompts:
+        - "The capital of France is"
+        - "Water freezes at"
+        - "The speed of light is approximately"
+    - name: "creative"
+      prompts:
+        - "Write a short poem about the ocean"
+        - "Imagine a world where"
+        - "Create a story about a robot who"
+    - name: "code"
+      prompts:
+        - "def fibonacci(n):"
+        - "class BinaryTree:"
+        - "SELECT * FROM users WHERE"
+
+# Track 4: Throughput vs Latency
+track4_throughput_latency:
+  concurrency_levels: [1, 2, 4, 8, 16, 32]
+  speculation_length: 5
+  draft_model: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  duration_per_level: 60  # seconds
+  compare_baseline: true
+
+# Track 5: Memory Profiling
+track5_memory_profiling:
+  configurations:
+    - name: "baseline"
+      speculative: false
+    - name: "spec_k3"
+      speculative: true
+      k: 3
+    - name: "spec_k5"
+      speculative: true
+      k: 5
+    - name: "spec_k7"
+      speculative: true
+      k: 7
+  measure:
+    - model_memory
+    - kv_cache_memory
+    - speculation_buffer
+    - peak_memory
+  num_requests: 20

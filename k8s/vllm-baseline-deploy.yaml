@@ -1,0 +1,110 @@
+---
+# vLLM Baseline Deployment (No Speculative Decoding)
+# Beyond the Model - Issue #4
+# Used for comparison benchmarks
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-baseline
+  namespace: spec-decode
+  labels:
+    app: vllm-baseline
+    component: inference-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vllm-baseline
+  template:
+    metadata:
+      labels:
+        app: vllm-baseline
+    spec:
+      containers:
+      - name: vllm
+        image: vllm/vllm-openai:v0.6.0
+        ports:
+        - containerPort: 8001
+          name: http
+        env:
+        - name: HF_HOME
+          value: "/mnt/coecommonfss/speculative-decoding/models"
+        - name: TRANSFORMERS_CACHE
+          value: "/mnt/coecommonfss/speculative-decoding/models"
+        - name: CUDA_VISIBLE_DEVICES
+          value: "1"
+        args:
+        - "--model"
+        - "mistralai/Mistral-7B-Instruct-v0.3"
+        # No speculative decoding flags
+        - "--gpu-memory-utilization"
+        - "0.85"
+        - "--max-model-len"
+        - "8192"
+        - "--port"
+        - "8001"
+        - "--host"
+        - "0.0.0.0"
+        resources:
+          limits:
+            nvidia.com/gpu: 1
+            memory: "48Gi"
+            cpu: "8"
+          requests:
+            nvidia.com/gpu: 1
+            memory: "32Gi"
+            cpu: "4"
+        volumeMounts:
+        - name: fss-volume
+          mountPath: /mnt/coecommonfss
+        - name: shm
+          mountPath: /dev/shm
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8001
+          initialDelaySeconds: 300
+          periodSeconds: 30
+          timeoutSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8001
+          initialDelaySeconds: 120
+          periodSeconds: 10
+          timeoutSeconds: 5
+      volumes:
+      - name: fss-volume
+        nfs:
+          server: <FSS_IP>  # Replace with your FSS IP
+          path: /coecommonfss
+          readOnly: false
+      - name: shm
+        emptyDir:
+          medium: Memory
+          sizeLimit: "16Gi"
+      nodeSelector:
+        nvidia.com/gpu: "true"
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+      imagePullSecrets:
+      - name: ocirsecret
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-baseline-svc
+  namespace: spec-decode
+spec:
+  type: ClusterIP
+  selector:
+    app: vllm-baseline
+  ports:
+  - port: 8001
+    targetPort: 8001
+    protocol: TCP
+    name: http

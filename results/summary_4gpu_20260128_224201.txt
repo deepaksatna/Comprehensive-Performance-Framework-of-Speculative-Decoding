@@ -1,0 +1,13 @@
+Benchmark Summary: Mistral-7B on 4 GPUs
+======================================
+Date: Wed Jan 28 10:42:01 PM GMT 2026
+Model: Mistral-7B-Instruct-v0.3
+GPUs: 4
+Tensor Parallel: 4
+
+Results:
+- Total requests: 20
+- Total tokens: 2000
+- Total time: 34.895079207s
+- Avg time per request: 1.744s
+- Avg throughput: 57.31 tokens/second

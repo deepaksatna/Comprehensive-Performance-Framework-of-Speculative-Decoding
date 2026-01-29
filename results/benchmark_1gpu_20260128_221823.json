@@ -1,0 +1,12 @@
+{
+    "benchmark": "1_GPU_Llama3_8B",
+    "timestamp": "20260128_221823",
+    "model": "Llama-3-8B-Instruct",
+    "gpu_count": 1,
+    "tensor_parallel": 1,
+    "total_requests": 20,
+    "total_time_seconds": 2702.797353218,
+    "total_tokens": 0,
+    "avg_latency_seconds": 135.139,
+    "throughput_tokens_per_second": 0
+}

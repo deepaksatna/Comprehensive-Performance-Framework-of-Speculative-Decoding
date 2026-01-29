@@ -1,0 +1,63 @@
+# Base Configuration for Speculative Decoding Benchmark
+# Platform: OCI OKE with 4x A10 GPUs
+
+# Model Configuration
+models:
+  main:
+    name: "mistralai/Mistral-7B-Instruct-v0.3"
+    dtype: "float16"
+    max_model_len: 8192
+    gpu_memory_utilization: 0.85
+
+  draft:
+    name: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+    dtype: "float16"
+
+# Speculative Decoding Settings
+speculative:
+  enabled: true
+  num_speculative_tokens: 5  # Default k value
+  speculative_model: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+
+# Server Configuration
+server:
+  host: "0.0.0.0"
+  port: 8000
+  tensor_parallel_size: 1  # Single GPU per instance
+
+# Benchmark Configuration
+benchmark:
+  warmup_requests: 5
+  num_requests: 100
+  request_rate: null  # null = send as fast as possible
+
+# Prompts Configuration
+prompts:
+  # Mix of short and long prompts for realistic testing
+  types:
+    - name: "short"
+      input_len: 50
+      output_len: 100
+    - name: "medium"
+      input_len: 200
+      output_len: 256
+    - name: "long"
+      input_len: 500
+      output_len: 512
+
+# FSS Paths (OCI File Storage Service)
+paths:
+  model_cache: "/mnt/coecommonfss/speculative-decoding/models"
+  results: "/mnt/coecommonfss/speculative-decoding/results"
+  profiles: "/mnt/coecommonfss/speculative-decoding/profiles"
+  logs: "/mnt/coecommonfss/speculative-decoding/logs"
+
+# Nsight Systems Profiling
+nsys:
+  enabled: true
+  output_dir: "/mnt/coecommonfss/speculative-decoding/profiles"
+  options:
+    - "--trace=cuda,nvtx,osrt"
+    - "--cuda-memory-usage=true"
+    - "--gpu-metrics-device=all"
+    - "--sampling-period=1000000"  # 1ms

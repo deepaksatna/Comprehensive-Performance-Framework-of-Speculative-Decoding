@@ -670,5 +670,11 @@ kubectl apply -f k8s/vllm-speculative-deploy.yaml
 
 ---
 
+## GitHub Repository
+
+**Open Source Framework:** [https://github.com/deepaksatna/Comprehensive-Performance-Framework-of-Speculative-Decoding](https://github.com/deepaksatna/Comprehensive-Performance-Framework-of-Speculative-Decoding)
+
+---
+
 *Part of the "Beyond the Model" Newsletter Series - Issue #4*
 *Oracle AI Center of Excellence*
